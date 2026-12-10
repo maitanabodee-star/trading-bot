@@ -8,3 +8,5 @@ KILL
 .venv/
 state.db
 KILL
+
+bot.log
