@@ -1,0 +1,56 @@
+﻿name: bot
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: state.db
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - run: python -m bot.main
+        env:
+          BINANCE_KEY: ${{ secrets.BINANCE_KEY }}
+          BINANCE_SECRET: ${{ secrets.BINANCE_SECRET }}
+          TESTNET: "true"
+          DRY_RUN: "false"
+          SYMBOL: BTC/USDT
+          TIMEFRAME: 4h
+          QUOTE_ALLOC: "50"
+          MAX_OPEN_POSITIONS: "1"
+          MAX_DAILY_LOSS_QUOTE: "25"
+          MAX_SPREAD_BPS: "25"
+          POLL_SECONDS: "60"
+          ENTRY_LOOKBACK: "40"
+          EXIT_LOOKBACK: "20"
+          TREND_EMA: "200"
+          ATR_PERIOD: "14"
+          ATR_STOP_MULT: "4.0"
+          STATE_DB: state.db
+          KILL_FILE: KILL
+          MAX_RUNTIME_SECONDS: "20400"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-${{ github.run_id }}
+          path: bot.log
+          retention-days: 7
